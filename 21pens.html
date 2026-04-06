@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>21 Pens | Premium Arcade Game</title>
+    <!-- SEO -->
+    <meta name="description" content="A professional single-file HTML5 game with mirroring mechanics. Pick pens and avoid the last one!">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #05060f;
+            --bg-card: rgba(15, 18, 36, 0.8);
+            --accent-gold: #ffd700;
+            --accent-purple: #9d50bb;
+            --accent-cyan: #00f2ff;
+            --text-primary: #ffffff;
+            --text-secondary: #b0b3c1;
+            --glow-gold: 0 0 15px rgba(255, 215, 0, 0.4);
+            --glow-cyan: 0 0 15px rgba(0, 242, 255, 0.4);
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background: var(--bg-deep);
+            color: var(--text-primary);
+            overflow-x: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        #app-container {
+            width: 100%;
+            max-width: 500px;
+            height: 100vh;
+            max-height: 900px;
+            position: relative;
+            background: radial-gradient(circle at top right, #1a1c3a 0%, #05060f 100%);
+            overflow: hidden;
+            border-radius: 0;
+            box-shadow: 0 0 50px rgba(0, 0, 0, 0.5);
+        }
+
+        @media (min-width: 768px) {
+            #app-container {
+                height: 80vh;
+                border-radius: 24px;
+                border: 1px solid rgba(255, 255, 255, 0.1);
+            }
+        }
+
+        /* Screen Management */
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.5s ease, opacity 0.5s ease;
+            pointer-events: none;
+            opacity: 0;
+            z-index: 1;
+        }
+
+        .screen.active {
+            pointer-events: auto;
+            opacity: 1;
+            z-index: 10;
+        }
+
+        .screen.hidden-left { transform: translateX(-100%); }
+        .screen.hidden-right { transform: translateX(100%); }
+
+        /* Typography */
+        h1 { font-family: 'Orbitron', sans-serif; }
+        .glow-text { text-shadow: var(--glow-cyan); }
+
+        /* Buttons */
+        .btn {
+            background: var(--bg-card);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--text-primary);
+            padding: 1rem 2rem;
+            border-radius: 12px;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+
+        .btn:hover {
+            border-color: var(--accent-cyan);
+            box-shadow: var(--glow-cyan);
+            transform: translateY(-2px);
+        }
+
+        .btn:active { transform: translateY(0); }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-purple), #6e48aa);
+            border: none;
+        }
+
+        .btn-primary:hover {
+            box-shadow: 0 0 20px rgba(157, 80, 187, 0.5);
+        }
+
+        /* Home Screen */
+        .home-logo {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+
+        .logo-main {
+            font-size: 4rem;
+            background: linear-gradient(to bottom, #fff 30%, var(--accent-cyan) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+            filter: drop-shadow(0 0 10px rgba(0, 242, 255, 0.3));
+        }
+
+        .logo-sub {
+            font-size: 1.2rem;
+            color: var(--accent-gold);
+            letter-spacing: 4px;
+            text-transform: uppercase;
+        }
+
+        .home-menu {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        /* Particles Background */
+        #particles-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Modals */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(5px);
+            z-index: 100;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: var(--transition);
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-content {
+            background: var(--bg-card);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 2rem;
+            border-radius: 20px;
+            max-width: 90%;
+            width: 400px;
+            position: relative;
+            transform: scale(0.9);
+            transition: var(--transition);
+        }
+
+        .modal-overlay.active .modal-content {
+            transform: scale(1);
+        }
+    </style>
+</head>
+<body>
+    <div id="app-container">
+        <canvas id="particles-canvas"></canvas>
+
+        <!-- Home Screen -->
+        <div id="screen-home" class="screen active">
+            <div class="home-logo">
+                <h1 class="logo-main">21 <span style="font-weight: 300;">PENS</span></h1>
+                <p class="logo-sub">Master of Mirroring</p>
+            </div>
+            <div class="home-menu">
+                <button class="btn btn-primary" onclick="startGame('vsComp')">
+                    🤖 PLAY VS COMPUTER
+                </button>
+                <button class="btn" onclick="openMultiplayerModal()">
+                    👥 MULTIPLAYER
+                </button>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <button class="btn" style="padding: 0.8rem;" onclick="toggleModal('modal-how-to', true)">
+                        ❓ HOW TO PLAY
+                    </button>
+                    <button class="btn" style="padding: 0.8rem;" onclick="toggleModal('modal-stats', true)">
+                        🏆 STATS
+                    </button>
+                </div>
+                <button class="btn" onclick="toggleModal('modal-settings', true)">
+                    ⚙️ SETTINGS
+                </button>
+            </div>
+        </div>
+
+        <!-- How To Play Modal -->
+        <div id="modal-how-to" class="modal-overlay">
+            <div class="modal-content">
+                <h2 style="font-family: Orbitron; margin-bottom: 1rem;">How to Play</h2>
+                <ul style="list-style: none; display: flex; flex-direction: column; gap: 0.8rem; font-size: 1.1rem; color: var(--text-secondary);">
+                    <li>🖊️ There are 21 pens at the start.</li>
+                    <li>👤 Pick 1, 2, or 3 pens on your turn.</li>
+                    <li>🔄 <strong>MIRROR RULE:</strong> Your opponent MUST pick the exact same number you picked!</li>
+                    <li>🔥 The player who picks the <strong>LAST PEN</strong> loses!</li>
+                    <li>💡 Think ahead—you control both picks!</li>
+                </ul>
+                <button class="btn btn-primary" style="margin-top: 1.5rem; width: 100%;" onclick="toggleModal('modal-how-to', false)">GOT IT!</button>
+            </div>
+        </div>
+
+        <!-- Settings Modal -->
+        <div id="modal-settings" class="modal-overlay">
+            <div class="modal-content">
+                <h2 style="font-family: Orbitron; margin-bottom: 1.5rem;">Settings</h2>
+                <div style="display: flex; flex-direction: column; gap: 1rem;">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span>SOUND EFFECTS</span>
+                        <input type="checkbox" checked id="setting-sound">
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span>ANIMATIONS</span>
+                        <input type="checkbox" checked id="setting-anim">
+                    </div>
+                </div>
+                <button class="btn btn-primary" style="margin-top: 1.5rem; width: 100%;" onclick="toggleModal('modal-settings', false)">CLOSE</button>
+            </div>
+        </div>
+
+        <!-- Multiplayer Name Selection -->
+        <div id="modal-multiplayer" class="modal-overlay">
+            <div class="modal-content">
+                <h2 style="font-family: Orbitron; margin-bottom: 1.5rem; text-align: center;">Enter Names</h2>
+                <div style="display: flex; flex-direction: column; gap: 1.2rem;">
+                    <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                        <label style="color: var(--accent-cyan); font-weight: 700;">PLAYER 1 (FIRST)</label>
+                        <input type="text" id="p1-name" placeholder="Name 1" style="background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1); padding: 0.8rem; border-radius: 8px; color: white; outline: none;">
+                    </div>
+                    <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                        <label style="color: var(--accent-purple); font-weight: 700;">PLAYER 2 (MIRROR)</label>
+                        <input type="text" id="p2-name" placeholder="Name 2" style="background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1); padding: 0.8rem; border-radius: 8px; color: white; outline: none;">
+                    </div>
+                    <button class="btn btn-primary" style="margin-top: 1rem;" onclick="startMultiplayer()">START BATTLE</button>
+                    <button class="btn" onclick="toggleModal('modal-multiplayer', false)">CANCEL</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats Modal -->
+        <div id="modal-stats" class="modal-overlay">
+            <div class="modal-content">
+                <h2 style="font-family: Orbitron; margin-bottom: 1.5rem; text-align: center;">Lifetime Stats</h2>
+                <div id="stats-content" style="display: flex; flex-direction: column; gap: 1rem; font-size: 1.2rem; text-align: center;">
+                    <div style="color: var(--accent-cyan);">WINS: <span id="stat-win">0</span></div>
+                    <div style="color: var(--accent-purple);">LOSSES: <span id="stat-lose">0</span></div>
+                </div>
+                <button class="btn btn-primary" style="margin-top: 1.5rem; width: 100%;" onclick="toggleModal('modal-stats', false)">CLOSE</button>
+            </div>
+        </div>
+
+        <!-- Game Screen -->
+        <div id="screen-game" class="screen hidden-right">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                <button class="btn" style="padding: 0.5rem 1rem; font-size: 0.8rem;" onclick="quitGame()">⬅ QUIT</button>
+                <div id="stats-display" style="font-family: Orbitron; color: var(--accent-gold); font-size: 0.8rem;">WINS: 0 | LOSS: 0</div>
+            </div>
+
+            <div style="text-align: center; margin-bottom: 1.5rem;">
+                <h2 id="turn-indicator" class="glow-text" style="font-family: Orbitron; font-size: 1.5rem; margin-bottom: 0.5rem;">Player 1's Turn</h2>
+                <p id="round-log" style="color: var(--text-secondary); height: 1.2rem; font-size: 0.9rem;">Good luck!</p>
+            </div>
+
+            <!-- Progress Bar -->
+            <div style="width: 100%; height: 8px; background: rgba(255,255,255,0.05); border-radius: 4px; margin-bottom: 1.5rem; position: relative; overflow: hidden;">
+                <div id="progress-bar" style="width: 100%; height: 100%; background: linear-gradient(90deg, var(--accent-purple), var(--accent-cyan)); transition: width 0.5s ease;"></div>
+                <div id="progress-text" style="position: absolute; right: 0; top: -20px; font-size: 0.75rem; color: var(--text-secondary);">21/21 PENS</div>
+            </div>
+
+            <!-- Pens Grid -->
+            <div id="pens-grid" style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-bottom: 2rem; justify-items: center; background: rgba(255,255,255,0.02); padding: 1rem; border-radius: 12px; border: 1px solid rgba(255,255,255,0.05);">
+                <!-- 21 Pens generated by JS -->
+            </div>
+
+            <!-- Controls -->
+            <div id="pick-controls" style="display: flex; flex-direction: column; gap: 1rem; margin-top: auto;">
+                <div id="pick-label" style="text-align: center; color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 0.5rem;">Pick how many pens to take:</div>
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem;">
+                    <button id="btn-pick-1" class="btn" onclick="gameState.pick(1)">1</button>
+                    <button id="btn-pick-2" class="btn" onclick="gameState.pick(2)">2</button>
+                    <button id="btn-pick-3" class="btn" onclick="gameState.pick(3)">3</button>
+                </div>
+            </div>
+
+            <!-- Mirror Confirmation (Multiplayer) -->
+            <div id="mirror-controls" style="display: none; flex-direction: column; gap: 1rem; margin-top: auto;">
+                <p id="mirror-msg" style="text-align: center; margin-bottom: 1rem; font-weight: 700; color: var(--accent-purple);"></p>
+                <button id="btn-confirm-mirror" class="btn btn-primary" onclick="gameState.confirmMirror()">CONFIRM MIRROR PICK</button>
+            </div>
+        </div>
+
+        <!-- End Game Modal -->
+        <div id="modal-end" class="modal-overlay">
+            <div class="modal-content" style="text-align: center; padding: 3rem 2rem;">
+                <div id="end-icon" style="font-size: 5rem; margin-bottom: 1rem;">🏆</div>
+                <h2 id="end-title" style="font-family: Orbitron; font-size: 2rem; margin-bottom: 0.5rem; color: var(--accent-cyan);">YOU WIN!</h2>
+                <p id="end-msg" style="color: var(--text-secondary); margin-bottom: 2rem;">Masterfully played.</p>
+                <div style="display: flex; flex-direction: column; gap: 1rem;">
+                    <button class="btn btn-primary" onclick="restartGame()">PLAY AGAIN</button>
+                    <button class="btn" onclick="goHome()">HOME</button>
+                    <button class="btn" onclick="shareResult()">SHARE RESULT</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- SOUND SYSTEM ---
+        class SoundEngine {
+            constructor() {
+                this.ctx = null;
+                this.enabled = true;
+            }
+
+            init() {
+                if (this.ctx) return;
+                this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+
+            play(freq, type, duration, vol = 0.1) {
+                if (!this.enabled || !this.ctx) return;
+                try {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                    gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + duration);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + duration);
+                } catch(e) {}
+            }
+
+            startSound() {
+                this.init();
+                this.play(261.63, 'square', 0.1); 
+                setTimeout(() => this.play(329.63, 'square', 0.1), 100); 
+                setTimeout(() => this.play(392.00, 'square', 0.3), 200); 
+            }
+
+            pickSound(isMirror) {
+                this.play(isMirror ? 440 : 880, 'sine', 0.1, 0.05);
+            }
+
+            winSound() {
+                const notes = [523, 659, 783, 1046];
+                notes.forEach((n, i) => setTimeout(() => this.play(n, 'triangle', 0.4), i * 150));
+            }
+
+            loseSound() {
+                const notes = [392, 349, 311, 261];
+                notes.forEach((n, i) => setTimeout(() => this.play(n, 'sawtooth', 0.5, 0.05), i * 200));
+            }
+
+            uiClick() {
+                this.init();
+                this.play(600, 'sine', 0.05, 0.02);
+            }
+        }
+
+        const sounds = new SoundEngine();
+
+        // --- GAME LOGIC ---
+        class GameState {
+            constructor() {
+                this.reset();
+            }
+
+            reset() {
+                this.pens = 21;
+                this.mode = 'vsComp';
+                this.p1 = 'Player 1';
+                this.p2 = 'Computer';
+                this.turn = 'p1'; 
+                this.waitingForMirror = null; 
+                this.isProcessing = false;
+            }
+
+            start(mode, n1, n2) {
+                this.reset();
+                this.mode = mode;
+                if (n1) this.p1 = n1;
+                if (n2) this.p2 = n2;
+                if (mode === 'vsComp') this.p2 = 'Computer';
+                this.updateUI();
+                sounds.startSound();
+                document.getElementById('round-log').innerText = "Game started! Your turn.";
+            }
+
+            pick(n) {
+                if (this.isProcessing || this.turn !== 'p1') return;
+                this.executePick('p1', n);
+                
+                if (this.pens === 0) {
+                    this.endGame(this.p2 + " WINS! (You picked the last pen)"); 
+                    return;
+                }
+
+                if (this.mode === 'vsComp') {
+                    this.isProcessing = true;
+                    this.turn = 'p2';
+                    this.updateUI();
+                    setTimeout(() => {
+                        const m = Math.min(n, this.pens);
+                        this.executePick('p2', m, true);
+                        this.isProcessing = false;
+                        if (this.pens === 0) {
+                            this.endGame(this.p1 + " WINS! (Computer picked the last pen)");
+                        } else {
+                            this.turn = 'p1';
+                            this.updateUI();
+                        }
+                    }, 1000);
+                } else {
+                    this.waitingForMirror = Math.min(n, this.pens);
+                    this.turn = 'p2';
+                    this.updateUI();
+                }
+            }
+
+            confirmMirror() {
+                if (this.turn !== 'p2') return;
+                const m = this.waitingForMirror;
+                this.executePick('p2', m);
+                this.waitingForMirror = null;
+                if (this.pens === 0) {
+                    this.endGame(this.p1 + " WINS! (" + this.p2 + " picked the last pen)");
+                } else {
+                    this.turn = 'p1';
+                    this.updateUI();
+                }
+            }
+
+            executePick(player, n, auto = false) {
+                this.pens -= n;
+                sounds.pickSound(player === 'p2');
+                const pName = player === 'p1' ? this.p1 : this.p2;
+                document.getElementById('round-log').innerText = `${pName} picked ${n} pen${n>1?'s':''}`;
+                this.updateUI();
+            }
+
+            updateUI() {
+                // Update grid
+                const grid = document.getElementById('pens-grid');
+                grid.innerHTML = '';
+                for (let i = 0; i < 21; i++) {
+                    const pen = document.createElement('div');
+                    pen.style.width = '32px';
+                    pen.style.height = '32px';
+                    pen.style.display = 'flex';
+                    pen.style.alignItems = 'center';
+                    pen.style.justifyContent = 'center';
+                    pen.style.fontSize = '24px';
+                    pen.style.transition = 'all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275)';
+                    pen.innerHTML = '🖋️';
+                    if (i >= this.pens) {
+                        pen.style.opacity = '0';
+                        pen.style.transform = 'translateY(30px) rotate(45deg) scale(0)';
+                    }
+                    grid.appendChild(pen);
+                }
+
+                // Update Progress
+                document.getElementById('progress-bar').style.width = (this.pens / 21 * 100) + '%';
+                document.getElementById('progress-text').innerText = `${this.pens}/21 PENS`;
+
+                // Update Turn
+                const indicator = document.getElementById('turn-indicator');
+                const controls = document.getElementById('pick-controls');
+                const mirror = document.getElementById('mirror-controls');
+
+                if (this.turn === 'p1') {
+                    indicator.innerText = `${this.p1}'s Turn`;
+                    indicator.style.color = 'var(--accent-cyan)';
+                    controls.style.display = 'flex';
+                    mirror.style.display = 'none';
+
+                    // Update buttons
+                    for (let i = 1; i <= 3; i++) {
+                        const btn = document.getElementById(`btn-pick-${i}`);
+                        btn.disabled = i > this.pens;
+                        btn.style.opacity = i > this.pens ? '0.3' : '1';
+                    }
+                } else {
+                    indicator.innerText = this.isProcessing ? 'Computer thinking...' : `${this.p2}'s Turn`;
+                    indicator.style.color = 'var(--accent-purple)';
+                    controls.style.display = 'none';
+                    if (this.mode === 'multi') {
+                        mirror.style.display = 'flex';
+                        document.getElementById('mirror-msg').innerText = `${this.p1} picked ${this.waitingForMirror}. You must also pick ${this.waitingForMirror}.`;
+                        document.getElementById('btn-confirm-mirror').innerText = `PICK ${this.waitingForMirror}`;
+                    }
+                }
+
+                // Stats
+                this.refreshStats();
+            }
+
+            refreshStats() {
+                const stats = JSON.parse(localStorage.getItem('pens-stats') || '{"win":0,"lose":0}');
+                document.getElementById('stats-display').innerText = `WINS: ${stats.win} | LOSS: ${stats.lose}`;
+                document.getElementById('stat-win').innerText = stats.win;
+                document.getElementById('stat-lose').innerText = stats.lose;
+            }
+
+            endGame(winnerMsg) {
+                const stats = JSON.parse(localStorage.getItem('pens-stats') || '{"win":0,"lose":0}');
+                const isP1Win = winnerMsg.includes(this.p1);
+                if (isP1Win) {
+                    stats.win++;
+                    document.getElementById('end-icon').innerText = '🏆';
+                    document.getElementById('end-title').innerText = 'VICTORY!';
+                    document.getElementById('end-title').style.color = 'var(--accent-cyan)';
+                    sounds.winSound();
+                } else {
+                    stats.lose++;
+                    document.getElementById('end-icon').innerText = '😢';
+                    document.getElementById('end-title').innerText = 'DEFEAT!';
+                    document.getElementById('end-title').style.color = '#ff4b2b';
+                    sounds.loseSound();
+                }
+                localStorage.setItem('pens-stats', JSON.stringify(stats));
+                document.getElementById('end-msg').innerText = winnerMsg;
+                toggleModal('modal-end', true);
+            }
+        }
+
+        const gameState = new GameState();
+
+        // --- GLOBAL ACTIONS ---
+        function startGame(mode) {
+            sounds.uiClick();
+            if (mode === 'vsComp') {
+                switchScreen('screen-home', 'screen-game');
+                gameState.start('vsComp');
+            } else {
+                toggleModal('modal-multiplayer', true);
+            }
+        }
+
+        function openMultiplayerModal() {
+            toggleModal('modal-multiplayer', true);
+        }
+
+        function startMultiplayer() {
+            const p1 = document.getElementById('p1-name').value || 'Player 1';
+            const p2 = document.getElementById('p2-name').value || 'Player 2';
+            toggleModal('modal-multiplayer', false);
+            switchScreen('screen-home', 'screen-game');
+            gameState.start('multi', p1, p2);
+        }
+
+        function switchScreen(fromId, toId) {
+            const from = document.getElementById(fromId);
+            const to = document.getElementById(toId);
+            from.classList.remove('active');
+            from.classList.add('hidden-left');
+            to.classList.remove('hidden-right', 'hidden-left');
+            to.classList.add('active');
+        }
+
+        function goHome() {
+            sounds.uiClick();
+            toggleModal('modal-end', false);
+            const game = document.getElementById('screen-game');
+            const home = document.getElementById('screen-home');
+            game.classList.remove('active');
+            game.classList.add('hidden-right');
+            home.classList.remove('hidden-left', 'hidden-right');
+            home.classList.add('active');
+        }
+
+        function quitGame() {
+            if (confirm("Are you sure you want to quit?")) goHome();
+        }
+
+        function restartGame() {
+            toggleModal('modal-end', false);
+            gameState.start(gameState.mode, gameState.p1, gameState.p2);
+        }
+
+        function shareResult() {
+            const text = `I played 21 Pens! Can you beat the Mirror Rule? Play here: ${window.location.href}`;
+            navigator.clipboard.writeText(text).then(() => alert("Result link copied to clipboard!"));
+        }
+
+        function toggleModal(id, show) {
+            if (show) sounds.uiClick();
+            const modal = document.getElementById(id);
+            if (show) modal.classList.add('active');
+            else modal.classList.remove('active');
+        }
+
+        // --- BACKGROUND PARTICLES ---
+        const canvas = document.getElementById('particles-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function resize() {
+            canvas.width = canvas.offsetWidth;
+            canvas.height = canvas.offsetHeight;
+        }
+
+        window.addEventListener('resize', resize);
+        resize();
+
+        class Particle {
+            constructor() { this.reset(); }
+            reset() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.size = Math.random() * 2 + 1;
+                this.speedX = (Math.random() - 0.5) * 0.3;
+                this.speedY = (Math.random() - 0.5) * 0.3;
+                this.life = Math.random();
+            }
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                if (this.x < 0 || this.x > canvas.width || this.y < 0 || this.y > canvas.height) this.reset();
+            }
+            draw() {
+                ctx.fillStyle = `rgba(0, 242, 255, ${this.life * 0.15})`;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        for (let i = 0; i < 40; i++) particles.push(new Particle());
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => { p.update(); p.draw(); });
+            requestAnimationFrame(animate);
+        }
+        animate();
+    </script>
+</body>
+</html>
